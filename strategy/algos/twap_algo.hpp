@@ -26,7 +26,7 @@ public:
         filled_qty_ += fill.filled_qty;
     }
 
-    void onSignal(double alpha) override {
+    void onSignal(double /*alpha*/) override {
         // Signal fires on the slice timer — send next child if slices remain
         if (slices_remaining_ == 0) return;
         // TODO: construct child order via OrderFactory, run through RiskPipeline

@@ -44,6 +44,12 @@ public:
     }
 
 private:
+    // INTERN: DEV-007 — EventLoop calls algo_.onBook() synchronously on the feed thread.
+    // Wire in SpscQueue<MDMessage, 4096> from infra/threading/spsc_queue.hpp:
+    //   onBook()   (feed thread):     queue_.push(msg)
+    //   process()  (strategy thread): while(queue_.pop(msg)) algo_.onBook(msg)
+    // Launch a std::thread in main.cpp that calls loop.process() in a spin loop.
+
     IExecutionAlgo& algo_;
     ISession&       session_;
     RiskPipeline&   risk_;

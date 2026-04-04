@@ -18,8 +18,8 @@
 
 int main() {
     // --- Risk pipeline (Chain of Responsibility) ---
-    RiskContext    risk_ctx{ .net_position = 0, .notional_exposure = 0,
-                             .order_rate_per_sec = 0, .kill_switch_armed = false };
+    RiskContext      risk_ctx{ 0.0, 0.0, 0u, false };  // net_pos, notional, rate, kill
+    (void)risk_ctx;  // used when EventLoop is wired in
     PositionCheck  pos_check(1'000'000.0);
     KillSwitchCheck ks_check;
     RiskPipeline   risk;

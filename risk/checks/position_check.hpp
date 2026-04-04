@@ -9,7 +9,7 @@ public:
     explicit PositionCheck(double max_position)
         : max_position_(max_position) {}
 
-    RiskResult check(const IOrder&     order,
+    RiskResult check(const IOrder& /*order*/,
                      const RiskContext& ctx) noexcept override {
         if (ctx.net_position > max_position_) {
             return RiskResult::Reject;

@@ -1,0 +1,3 @@
+C:/Users/paulo/Desktop/Repositories/dev_emulate/build/_deps/googletest-subbuild/CMakeFiles/googletest-populate.dir
+C:/Users/paulo/Desktop/Repositories/dev_emulate/build/_deps/googletest-subbuild/CMakeFiles/edit_cache.dir
+C:/Users/paulo/Desktop/Repositories/dev_emulate/build/_deps/googletest-subbuild/CMakeFiles/rebuild_cache.dir

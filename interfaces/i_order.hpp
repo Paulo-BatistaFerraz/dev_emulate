@@ -1,9 +1,9 @@
 #pragma once
 #include <cstdint>
+#include "../infra/logging/binary_logger.hpp"
 
-// Forward declarations
+// Forward declaration
 struct ISession;
-struct BinaryLogger;
 
 enum class OrderState : uint8_t {
     New,
@@ -31,7 +31,7 @@ using Symbol  = uint32_t;
 struct IOrder {
     virtual void      execute(ISession& session) = 0;
     virtual void      cancel(ISession& session)  = 0;
-    virtual void      serialize(BinaryLogger& log) const = 0;
+    virtual void      serialize(BinaryLogger<>& log) const = 0;
 
     virtual ClOrdId   id()     const noexcept = 0;
     virtual Symbol    symbol() const noexcept = 0;
