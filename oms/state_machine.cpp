@@ -165,6 +165,8 @@ bool StateMachine::validate(OrderState from, OrderState to) noexcept
         switch (to) {
         case OrderState::Acked:       return true;   // exchange accepted → live
         case OrderState::Rejected:    return true;   // exchange refused
+        case OrderState::PendingCancel: return true; // cancel the pending order before is is acked(ie. before the exchange acks the order)
+        case OrderState::Cancelled: return true; // 
         // NOTE: PendingAck → PendingCancel is intentionally absent — DEV-001
         // NOTE: PendingAck → Cancelled    is intentionally absent — DEV-001
         default:                      return false;

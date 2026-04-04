@@ -127,6 +127,7 @@ TEST(StateMachine, PendingAckCanBeCancelReplaced) {
 TEST(StateMachine, PendingAckCanBeCancelledDirectly) {
     // FAILS before fix: some venues send a cancel-on-reject before the ack.
     // The order is refused before it was ever live. We should accept Cancelled.
+    
     EXPECT_TRUE(ok(PA, C))
         << "DEV-001: PendingAck -> Cancelled must be allowed on some venues. "
            "Fix: add case OrderState::Cancelled to the PendingAck branch "
