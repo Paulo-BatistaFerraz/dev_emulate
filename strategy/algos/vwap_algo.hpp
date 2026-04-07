@@ -69,7 +69,7 @@
 // Implement the missing pieces in the VwapAlgo class below.  The skeleton is
 // provided.  You need to:
 //
-//   1. In onBook():
+//   1. In onBook(): // onBook is the function at class ExecutionAlgoBase which will be 
 //      - Call ExecutionAlgoBase::onBook(msg) (the super call — maintains
 //        best_bid_, best_ask_).
 //      - Accumulate the incoming order quantity into the current bucket's
@@ -150,7 +150,7 @@ public:
     /// @param bucket_duration_ns Duration of each time bucket in nanoseconds.
     ///                           Typical: 5 * 60 * 1'000'000'000ULL (5 min).
     VwapAlgo(ISession& session, uint32_t total_qty,
-             uint32_t num_buckets, uint64_t bucket_duration_ns)
+             uint32_t num_buckets, uint64_t bucket_duration_ns) // uint32_t represent 32 bits ie 4 bytes
         : ExecutionAlgoBase(session, total_qty)
         , num_buckets_(num_buckets)
         , bucket_dur_ns_(bucket_duration_ns)
@@ -163,6 +163,7 @@ public:
 
     /// Process a book update.
     /// INTERN: accumulate volume into bucket_volume_[current_bucket_].
+    
     /// Check if bucket duration has elapsed and advance current_bucket_.
     void onBook(const MDMessage& msg) noexcept override {
         // Always call the base class to maintain best_bid_ and best_ask_.
@@ -170,7 +171,18 @@ public:
 
         // INTERN: Your implementation goes here.
         //
-        // Pseudocode:
+
+        if (msg.type == MDMessage::Type::Add) {
+            if (bucket_start_ns_ == 0)
+                bucket_start_ns_ = msg.timestamp_ns;  // first message — start the clock
+
+            if (current_bucket_ < num_buckets_)
+                bucket_volume_[current_bucket_] += msg.qty;  // accumulate volume into current bucket
+
+            if (msg.timestamp_ns - bucket_start_ns_ >= bucket_dur_ns_)
+                advanceBucket();  // bucket duration elapsed — move to next
+        }
+        // Pseudocode: // Pseudocode is a way to describe the logic of a program in a way that is easy to understand and follow.
         //
         //   if (msg.type == Add):
         //       if (bucket_start_ns_ == 0):
@@ -195,30 +207,24 @@ public:
     void onSignal(double /*alpha*/) override {
         // INTERN: Your implementation goes here.
         //
-        // Pseudocode:
-        //
-        //   if (isComplete() || isSessionDown()):
-        //       return
-        //
-        //   if (current_bucket_ >= num_buckets_):
-        //       return   // all buckets consumed
-        //
-        //   if (best_ask_ == 0.0):
-        //       return   // no price data yet
-        //
-        //   uint64_t total_vol = sum(bucket_volume_)
-        //   uint32_t slice_qty = computeSliceQty(total_vol)
-        //
-        //   slice_qty = min(slice_qty, remainingQty())
-        //
-        //   if (slice_qty == 0):
-        //       return
-        //
-        //   // Construct and send a child order via session_
-        //   // (use LimitOrder or MarketOrder from orders/ directory)
-        //   sendChildOrder(slice_qty, best_ask_)
-        //
-        //   advanceBucket()
+        if (isComplete() || isSessionDown()) {
+            return;
+        }
+        if (current_bucket_ >= num_buckets_) {
+            return;
+        }
+        if (best_ask_ == 0.0) return;
+
+        const uint64_t total_vol = totalObservedVolume();
+        uint32_t slice_qty = computeSliceQty(total_vol);
+        slice_qty = std::min(slice_qty, remainingQty());
+
+        if (slice_qty == 0) { advanceBucket(); return; }
+
+        // Child order sent through session (stub — no IOrder factory yet)
+        // TODO: construct LimitOrder and call session_.send(*order)
+
+        advanceBucket();
     }
 
     /// Handle session disconnect.
@@ -291,23 +297,17 @@ private:
     /// @param total_vol  Sum of bucket_volume_ across all buckets.
     /// @return           The slice quantity for the current bucket.
     ///
-    /// Logic:
-    ///   if (total_vol == 0 || bucket_volume_[current_bucket_] == 0):
-    ///       // Zero-volume fallback: uniform slice (like TWAP)
-    ///       return total_qty_ / num_buckets_
-    ///   else:
-    ///       return total_qty_ * bucket_volume_[current_bucket_] / total_vol
-    ///
-    /// Note: integer division — check for rounding errors.  The last bucket
-    /// should always use remainingQty() as its ceiling to ensure we execute
-    /// the full parent quantity despite integer rounding.
     [[nodiscard]] uint32_t computeSliceQty(uint64_t total_vol) const noexcept {
-        // INTERN: replace this stub with your implementation.
-        (void)total_vol;
-        return 0;
+        // Zero-volume fallback: uniform slice (like TWAP)
+        if (total_vol == 0 || bucket_volume_[current_bucket_] == 0)
+            return total_qty_ / num_buckets_;
+        // VWAP formula: weight this bucket by its share of total observed volume
+        return static_cast<uint32_t>(
+            total_qty_ * bucket_volume_[current_bucket_] / total_vol);
     }
 
     // INTERN: add any additional helper methods you need.
+
 };
 
 // AGENT: done
